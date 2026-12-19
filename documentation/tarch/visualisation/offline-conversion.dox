@@ -42,6 +42,12 @@ you have not set one up yet:
          pip install --upgrade pip
          pip install -e .
 
+         <div align="center" style="background-color: #fcc ; padding: 10px; border: 1px solid green;">
+         <b>Python environments.</b>
+         This is the same environment as for the code generation: one <code>.venv</code> per Peano checkout, activated in every new terminal.
+         Do not install <code>vtk</code> or Peano separately into your system Python.
+         </div>
+
 
 ### Invoking the script
 

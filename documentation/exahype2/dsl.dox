@@ -10,7 +10,7 @@ While ExaHyPE's DSLHyPE DSL works in principle like a pure pretty printer aka so
 it unfolds its full potential once you link it to MLIR and xDSL to perform optimisation passes. 
 All the optimisations below assume that you have xDSL and MLIR available.
 Unfortunately, not all (LLVM) compilers ship MLIR natively. 
-If you want to install MLIR manually on top of your local MLIR installation, consult \ref documentation_toolchains_llvm.
+If you want to install MLIR manually on top of your local MLIR installation, consult \ref documentation_toolchains_llvm. For Intel's oneAPI compilers, see \ref documentation_toolchains_intel.
 
 The page has three parts:
 1. @ref documentation_exahype2_dsl_working "Working with DSLHyPE" describes the language itself.
@@ -179,7 +179,24 @@ config = exahype2.api.construct_kernel_configuration_case(
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The list is ignored if the output language is C++. Each pass is a small immutable object which carries its
 parameters and prints itself as the pass-pipeline option of the underlying tool.
-The tutorial `31_euler-with-gpus` shows a complete example.
+
+The configuration on its own does nothing. You hand it to the generator of the numerical scheme, which decides
+which kernel variants are written. The generator expects a dictionary which maps a
+`exahype2.api.KernelFusion` value onto a list of configurations, as it distinguishes kernels with and without
+kernel fusion. The following snippet replaces the generator of a Finite Volume solver with one that
+writes the MLIR variant above (without kernel fusion), and then generates the code as usual:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+solver.numerical_scheme._generator = exahype2.api.fv.RusanovWithExplicitEulerGenerator(
+  solver, {exahype2.api.KernelFusion.Off: [config]}
+)
+
+peano4_project = project.generate_Peano4_project()
+peano4_project.generate()
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The list may hold several configurations, e.g. one for the host and one for an accelerator.
+The generated Makefile then runs the passes of each MLIR variant when you build the code.
+A complete, step-by-step example which starts with C++ kernels, switches to MLIR, adds passes one by one
+and finally moves to GPUs is given in @ref tutorials_exahype2_31_euler-with-gpus.
 
 | Pass | Tool | Effect | Remarks |
 |------|------|--------|---------|

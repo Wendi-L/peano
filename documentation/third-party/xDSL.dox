@@ -1,0 +1,53 @@
+/**
+
+\page page_third-party_xdsl xDSL
+
+\tableofcontents
+
+xDSL is a Python wrapper around MLIR to define domain-specific languages.
+Many Peano applications run absolutely fine without xDSL, but there are some 
+features such as @ref documentation_exahype2_dsl "ExaHyPE's DSLHyPE" which can directly leverage the features
+provided by MLIR through xDSL. 
+
+
+## Prerequisistes
+
+To make this work, your compiler has to offer MLIR first. If that's not the case,
+
+
+## Install xDSL
+
+We also require xdsl and xdslhype to use our optional passes. xdsl is part of Peano's
+`requirements.txt`, i.e. `pip install -e .` in the Peano root (see the installation
+page) installs it with all other Python dependencies. If you maintain a Python environment of your own,
+you can add it like most python libraries
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+pip install xdsl
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+xdslhype must first be cloned from GitHub, before installing similarly.
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+git clone https://github.com/xdslproject/xdslhype.git
+pip install xdslhype/
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+<br />
+<div align="center" style="background-color: #fcc ; padding: 10px; border: 1px solid green;">
+<b>Python environments.</b>
+<code>pip install xdslhype/</code> belongs into the same environment as xDSL and Peano: one <code>.venv</code> per Peano checkout, activated in every new terminal
+(check with <code>which pip</code>). Never use <code>sudo pip</code> or <code>--break-system-packages</code>.
+Clone xdslhype outside of the Peano directory, so that it does not end up in Peano's working tree.
+If <code>.venv</code> does not exist yet or <code>activate</code> fails, @ref page_installation_home "set it up first (section Python Configuration of the installation page)".
+If you follow the instructions there 1:1, all packages should be on your system already.
+</div>
+
+
+## See also
+
+Here are some related links:
+
+- @ref documentation_exahype2_dsl is (obviously) the root of all evil, i.e. explains how we use a DSL in ExaHyPE
+- @ref documentation_toolchains_llvm explains how to make MLIR available in LLVM 
+
+ */

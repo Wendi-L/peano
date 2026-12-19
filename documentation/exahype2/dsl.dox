@@ -12,12 +12,19 @@ All the optimisations below assume that you have xDSL and MLIR available.
 Unfortunately, not all (LLVM) compilers ship MLIR natively. 
 If you want to install MLIR manually on top of your local MLIR installation, consult \ref documentation_toolchains_llvm.
 
+The page has three parts:
+1. @ref documentation_exahype2_dsl_working "Working with DSLHyPE" describes the language itself.
+2. @ref documentation_exahype2_dsl_passes "Arranging individual compiler passes" explains which MLIR passes exist and how they are chained.
+3. @ref documentation_exahype2_dsl_compilers "Using different compilers" collects the links which tell you what to do to make MLIR available with your compiler.
+
+# 1. Working with DSLHyPE {#documentation_exahype2_dsl_working}
+
 This page provides details the syntax of DSLHyPE. It is compiled by making modifications
 to a Python abstract syntax tree (AST), so the majority of its syntax matches
 that of Python. The timeStepWithRusanov function is a good reference to look
 at to give context to the following descriptions.
 
-# General Code Structure
+## General Code Structure
 The DSL kernels start with specifying the name and parameters, given in usual
 Python syntax. Parameters types are given using type annotations, which are strings
 if it is not an existing Python type. The first few lines of the function usually 
@@ -39,7 +46,7 @@ def kernelName(patchData: "CellData<double, double>&") -> "void":
 The format of the DataBlock constructor is explained in the next section.
 
 
-# Compiling DSL Code
+## Compiling DSL Code
 The parsing and compilation takes place in the Parser class. Create a default parser
 then call its parse() function. It takes the following parameters:
 - function: the Python function that defines the kernel
@@ -54,7 +61,7 @@ This function returns the root of an ast, which can be used to generate the kern
 Functions can be organised in files by calling the print_declaration methods, and versions with
 a timer can also be generated. See kernels.py in the rusanov python code for example usage.
 
-## Compiling into MLIR
+### Compiling into MLIR
 Implementing a solver for MLIR usage is mostly the same as for the C++ pretty printer.
 There are however some additional steps.
 For CPU usage this requires certain Jinja2 variables to be set so that the MLIRBridge files can be generated.
@@ -79,7 +86,7 @@ operations should then be deleted, and variable names should also be replaced ac
 
 An example of these changes can be seen by comparing CCZ4Kernels.cpph with CCZ4MLIR.cpp.
 
-# DataBlock
+## DataBlock
 A DataBlock is used to represent an array of patches in the DSL code. They are
 constructed using a 2D list specifying its dimensions, which for three dimensions
 looks like 
@@ -99,7 +106,7 @@ t = DataBlock([[0, N]], "patchData.t", "double") # Access the time for each patc
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 
-# If Statements
+## If Statements
 Should there be any optional code in the kernel that should only be used in
 certain versions of the kernel, template boolean parameters can be passed to
 the parser. Using if statements on these can be used to control code execution.
@@ -114,7 +121,7 @@ and -1 wherever it's negative. It is worth noting that test's underlying type is
 integer if no floating point operation is performed to it.
 
 
-# DataBlock Indexing
+## DataBlock Indexing
 Subsets of a datablock can be specified using indexing, such as input[0, :, :] which 
 selects the first variable of a 2d DataBlock. The order of indices is the same as when
 specifying a DataBlocks dimensions. Each index can either be an individual integer or
@@ -129,12 +136,12 @@ them has one variable. In this case the datablock with one variable will act as 
 contained duplicates of this variable to match the number of variables in the other 
 DataBlock.
 
-# Configuration
+## Configuration
 There are a few main options that can be set to configure a numerical scheme generator.
 The simplest are the target, which specifies the architecture to run on, stateless, and output
 language. There are also the memory layout and optional MLIR passes.
 
-## MemoryLayout
+### MemoryLayout
 A 2D array can either be represented as a nested array, where a 1D array of pointers is used, or
 as a flattened array, where a 1D array of doubles is used.
 The options are:
@@ -146,13 +153,88 @@ the kernel is ran, and created 2D arrays are nested
 
 When the temporaries are flattened this reduces the number of allocations, and is pretty universally beneficial.
 
-## Optional MLIR passes
-Most of our passes require xdslhype to be installed (see \ref documentation_toolchains_llvm).
-To enable them, add them to the list of passes when setting the numerical scheme generator's configuration.
-These passes are only used if the output language is set to MLIR.
+# 2. Arranging individual compiler passes {#documentation_exahype2_dsl_passes}
 
-Some passes have additional considerations:
-- FuseMemRefAllocations requires the memory layout to have flattened temporaries.
-- Inline requires IncludeMLIRFunctions to be DOMPTARGET_ENABLE_DEBUG
-- ReuseMemRefAllocations requires the maximum size of a memref to be specified
+If the output language of a kernel is MLIR rather than C++, the generated MLIR is not
+compiled directly. Peano's makefile first sends it through a pipeline of passes, and only
+the result is lowered to LLVM IR and linked into the executable. Which optional passes are
+part of this pipeline is part of the kernel configuration (see above).
+The passes are no hard-wired part of DSLHyPE, i.e. you can switch them on and off per kernel variant.
+This section is a first attempt to describe how.
+
+## Selecting passes
+
+A kernel configuration is a tuple of the target, the stateless flag, the output language, the memory layout
+and a list of passes. It is built with `construct_kernel_configuration_case()` from `exahype2.api`:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+config = exahype2.api.construct_kernel_configuration_case(
+  target          = exahype2.api.Target.Multicore,
+  output_language = exahype2.api.OutputLanguage.MLIR,
+  memory_layout   = exahype2.api.MemoryLayout.AoS_CellDataNested_TemporariesFlattened,
+  mlir_passes     = [
+    exahype2.api.MoveMemRefAllocationsToStart(),
+    exahype2.api.ReuseMemRefAllocations(max_allocation_size=1024)
+  ]
+)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The list is ignored if the output language is C++. Each pass is a small immutable object which carries its
+parameters and prints itself as the pass-pipeline option of the underlying tool.
+The tutorial `31_euler-with-gpus` shows a complete example.
+
+| Pass | Tool | Effect | Remarks |
+|------|------|--------|---------|
+| `MoveMemRefAllocationsToStart` | xdsl-opt | Hoists all temporary allocations to the beginning of the function. | Useful in combination with flattened temporaries. |
+| `ReuseMemRefAllocations(max_allocation_size)` | xdsl-opt | Lets temporaries share memory once their lifetimes do not overlap. | You have to provide the maximum size of a memref. |
+| `IncludeMLIRFunctions(input_file)` | xdsl-opt | Adds the MLIR versions of the physics functions (e.g. generated via Polygeist, see above) to the kernel module. | `input_file` is the file with the functions. |
+| `InlineFunctions()` | mlir-opt | Inlines these functions into the kernel. | Requires `IncludeMLIRFunctions`. |
+| `LowerAffineToScf()` | mlir-opt | Lowers affine constructs. | Never enable it yourself; it is added automatically in front of the inliner. |
+
+Allocation passes work best with a memory layout that flattens the temporaries (fewer, larger allocations).
+Check the memory layout if a pass does not seem to have an effect.
+
+## How the pipeline is assembled
+
+`exahype2.api.dslhype2.construct_mlir_pipeline()` turns the list into the shell command which the makefile runs.
+The order in the list does not matter. The pipeline always uses the same order:
+1. `ReuseMemRefAllocations`,
+2. `MoveMemRefAllocationsToStart`,
+3. `IncludeMLIRFunctions`,
+4. `LowerAffineToScf` and `InlineFunctions`, the latter only together with the former.
+
+Consecutive passes which belong to the same tool are merged into one call. As some passes are
+implemented in xDSL and others in MLIR proper, the command is a chain of `xdsl-opt` and `mlir-opt`
+calls connected by pipes. Afterwards, a fixed `mlir-opt` pipeline with canonicalisation, common subexpression
+elimination, loop-invariant code motion and the lowering of all dialects to the LLVM dialect always runs.
+On accelerators, the lowering to the GPU is part of this final step.
+
+## Adding your own pass
+
+A first attempt, as the mechanism is not generalised yet:
+1. Add a frozen dataclass to `exahype2/api/KernelVariants.py` whose `__str__()` returns the pass
+   as the option of `xdsl-opt` or `mlir-opt`, and add it to the union `MLIRPass`.
+2. Register in `construct_mlir_pipeline()` whether it needs `xdsl-opt` (`xdsl_pass_map`), and where it
+   belongs in the fixed order of the passes.
+3. The numerical schemes (e.g. the Finite Volume and Finite Difference schemes) hand the list of the
+   configuration to this function, i.e. nothing else has to change.
+
+Known limitations:
+- The order is fixed. If you need another one, you have to change `construct_mlir_pipeline()`.
+- If no optional pass is enabled for an accelerator target, a hard-coded pipeline for one particular
+  physics file and GPU architecture is used.
+
+# 3. Using different compilers {#documentation_exahype2_dsl_compilers}
+
+MLIR (and xDSL on top of it) is not available with every compiler. Start with
+- @ref page_third-party_xdsl "xDSL", which explains what has to be installed in Python, and then continue with the
+  compiler you use. Only toolchains that need manual work to get MLIR are listed:
+
+- @ref documentation_toolchains_llvm "Native LLVM": clang usually does not ship MLIR. You have to build LLVM with `mlir` in
+  `LLVM_ENABLE_PROJECTS`, and for GPUs with the offloading cache file. The page also covers the GPU vendor and architecture flags of Peano.
+- @ref page_machines_hamilton "Hamilton": LLVM is already built with MLIR; you only have to point `LLVM_INSTALL_DIRECTORY` to it.
+- @ref documentation_toolchains_intel "Intel oneAPI": oneAPI's compilers do not provide `mlir-opt`. Generate and optimise
+  the MLIR with an LLVM/MLIR installation (see above), put its tools into the `PATH`, and keep the Intel compilers for the C++ part.
+- @ref documentation_toolchains_gnu "GNU": GCC has no MLIR support. Same recipe as for Intel: an MLIR installation next to GCC.
+- @ref documentation_toolchains_nvidia "NVIDIA" and @ref documentation_toolchains_amd "AMD": use the LLVM route for offloading;
+  Peano needs the vendor and architecture configured explicitly (`--with-gpu-vendor`, `--with-gpu-architecture`).
+
 */

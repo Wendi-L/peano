@@ -29,21 +29,12 @@ Note: We set the C++ compiler standard to 17. This is due to an issue with LLVM 
 
 ### Setting up MLIR
 
+All features requiring @ref page_third-party_xdsl "xDSL" implicitly assume that your LLVM version supports MLIR.
+
 When using GPU offloading with MLIR we require that the GPU vendor and architecture is set more explicitly when configuring Peano.
 This is done with --with-gpu-vendor=amd|nvidia and --with-gpu-architecture=gfxXXX|sm_XX.
 With these options set you do not need to the relevant flags in CXXFLAGS and LDFLAGS.
 
-We also require xdsl and xdslhype to use our optional passes. xdsl can be installed like
-most python libraries
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-pip install xdsl
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-xdslhype must first be cloned from GitHub, before installing similarly.
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-git clone https://github.com/xdslproject/xdslhype.git
-pip install xdslhype/
-~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ### Building MLIR
 

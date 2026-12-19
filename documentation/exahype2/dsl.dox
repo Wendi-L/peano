@@ -194,9 +194,18 @@ peano4_project = project.generate_Peano4_project()
 peano4_project.generate()
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The list may hold several configurations, e.g. one for the host and one for an accelerator.
+
+Note that `construct_kernel_configuration_case()` only returns a plain tuple. Nothing is generated, registered or
+changed when you call it; the tuple is merely a description. To make it effective, you have to
+1. put it into a list, and map the list onto a `exahype2.api.KernelFusion` value (`Off` or `On`) in a dictionary, and
+2. hand this dictionary to the generator of your numerical scheme (second argument of
+   `RusanovWithExplicitEulerGenerator` above), and assign the generator to `solver.numerical_scheme._generator`
+   before you call `generate_Peano4_project()`.
+
+If you omit this step, ExaHyPE keeps writing its default kernel variants.
 The generated Makefile then runs the passes of each MLIR variant when you build the code.
 A complete, step-by-step example which starts with C++ kernels, switches to MLIR, adds passes one by one
-and finally moves to GPUs is given in @ref tutorials_exahype2_31_euler-with-gpus.
+and finally moves to GPUs is given in the tutorial @ref tutorials_exahype2_31_euler-with-gpus "Solving the Euler Equations with xDSL and on GPUs".
 
 | Pass | Tool | Effect | Remarks |
 |------|------|--------|---------|

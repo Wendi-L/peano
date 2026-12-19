@@ -49,5 +49,6 @@ Here are some related links:
 
 - @ref page_exahype2_dsl is (obviously) the root of all evil, i.e. explains how we use a DSL in ExaHyPE
 - @ref documentation_toolchains_llvm explains how to make MLIR available in LLVM 
+- @ref documentation_toolchains_intel explains what to add to MLIR if you use Intel's oneAPI compilers
 
  */

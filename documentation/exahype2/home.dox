@@ -46,8 +46,7 @@ and innovation programme under grant agreement No 671698 (ExaHyPE).
   - \subpage page_exahype2_numerics_Runge-Kutta
   - \subpage page_exahype2_numerics_ADER-DG
 - Core functionality, numerics and ingredients
-  - \subpage exahype2_dg
-  - \subpage documentation_exahype2_dsl
+  - \subpage page_exahype2_dsl
   - \subpage page_exahype_tracer
   - \subpage page_exahype_amr
   - \subpage benchmarks_peano4_interpolation_restriction_performance

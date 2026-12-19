@@ -1,6 +1,6 @@
 /**
 
-@page documentation_exahype2_dsl DSLHyPE (xDSL-based ExaHyPE DSL)
+@page page_exahype2_dsl DSLHyPE (xDSL-based ExaHyPE DSL)
 
 Exahype uses a domain specific language (DSL) to define its kernels.
 This allows us to generate versions for different architectures relying on a rather high abstraction levels.

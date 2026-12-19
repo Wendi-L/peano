@@ -6,7 +6,7 @@
 
 xDSL is a Python wrapper around MLIR to define domain-specific languages.
 Many Peano applications run absolutely fine without xDSL, but there are some 
-features such as @ref documentation_exahype2_dsl "ExaHyPE's DSLHyPE" which can directly leverage the features
+features such as @ref page_exahype2_dsl "ExaHyPE's DSLHyPE" which can directly leverage the features
 provided by MLIR through xDSL. 
 
 
@@ -47,7 +47,7 @@ If you follow the instructions there 1:1, all packages should be on your system 
 
 Here are some related links:
 
-- @ref documentation_exahype2_dsl is (obviously) the root of all evil, i.e. explains how we use a DSL in ExaHyPE
+- @ref page_exahype2_dsl is (obviously) the root of all evil, i.e. explains how we use a DSL in ExaHyPE
 - @ref documentation_toolchains_llvm explains how to make MLIR available in LLVM 
 
  */

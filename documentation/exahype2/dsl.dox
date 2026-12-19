@@ -1,13 +1,18 @@
 /**
 
-@page documentation_exahype2_dsl DSL Syntax
+@page documentation_exahype2_dsl DSLHyPE (xDSL-based ExaHyPE DSL)
 
 Exahype uses a domain specific language (DSL) to define its kernels.
-This allows us to generate versions for different architectures, and to also
-generate a version that uses MLIR to perform optimisation passes. For details
-on using MLIR see \ref documentation_toolchains_llvm.
+This allows us to generate versions for different architectures relying on a rather high abstraction levels.
 
-This page provides details its syntax. It is compiled by making modifications
+
+While ExaHyPE's DSLHyPE DSL works in principle like a pure pretty printer aka source-to-source compiler,
+it unfolds its full potential once you link it to MLIR and xDSL to perform optimisation passes. 
+All the optimisations below assume that you have xDSL and MLIR available.
+Unfortunately, not all (LLVM) compilers ship MLIR natively. 
+If you want to install MLIR manually on top of your local MLIR installation, consult \ref documentation_toolchains_llvm.
+
+This page provides details the syntax of DSLHyPE. It is compiled by making modifications
 to a Python abstract syntax tree (AST), so the majority of its syntax matches
 that of Python. The timeStepWithRusanov function is a good reference to look
 at to give context to the following descriptions.

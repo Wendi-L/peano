@@ -35,11 +35,14 @@ We however use a whole set of tools around it.
 ## Recommended
 
 - MPI. MPI's multithreaded support is required.
-- Intel's Threading Build Blocks, C++ threads or OpenMP for multithreading.
 - Python 3 (optional but recommended; not required if you work only with the C++ baseline).
+- A LLVM compiler with clang>=20
+- Package libomp-20-dev or newer (for OpenMP GPU offloading)
+
 
 ## Optional
 
+- OneAPI TBB (alternatively, you can use OpenMP or C++ parallelisation)
 - BLAS
 - The Visualization Toolkit (VTK) if you want to use the built-in visualisation facilities.
 - NVHPC, LLVM Clang, ROCm, AdaptiveCpp or Intel oneAPI for GPU offloading.

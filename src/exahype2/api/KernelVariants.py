@@ -37,8 +37,9 @@ class MemoryLayout(Enum):
     **Remarks**
 
     - Flattened temporaries need fewer allocations, as one array replaces one array of pointers plus
-      one allocation per entry. This is usually beneficial, and it also makes
-      MoveMemRefAllocationsToStart and ReuseMemRefAllocations more effective.
+      one allocation per entry. They also avoid indirect memory accesses. This combination is usually beneficial, and it also makes
+      MoveMemRefAllocationsToStart and ReuseMemRefAllocations more effective. However, you pay a price:
+      To eliminate nested data structures with indirect memory accesses, data has to be copied around prior to a kernel invocation.
     - Flattened `QIn` and `QOut` do not match the nested arrays which Peano's
       data management hands over. The cell update then copies the patches into the flattened
       container before the kernel runs (`UpdateCellWithDataMovement`), i.e. you pay additional transfers.

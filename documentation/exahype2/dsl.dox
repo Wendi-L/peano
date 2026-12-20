@@ -202,6 +202,10 @@ i.e. the build fails if one of these tools is missing. The passes are not applie
 `xdsl-opt` also serves as a quick check that the emitted file is valid MLIR. The passes only change the speed of
 the kernels, not their result, i.e. a run with and without them has to agree up to round-off.
 
+
+
+
+
 # Arranging and composing individual compiler passes {#documentation_exahype2_dsl_passes}
 
 If the output language of a kernel is MLIR rather than C++, the generated MLIR is not
@@ -341,6 +345,14 @@ Picking the best-case compiler per architecture can be a little bit of a trial a
 We recommend that you use a structured performance analysis approach where you identify a flaw.
 Once found, pick the right optimisation:
 
+
+- *As the number of threads increases, the memory footprint increases quite significantly*. 
+  Employ the exahype2.api.ReuseMemRefAllocations() optimisation pass. 
+- *The workload is very balanced, but now an in-depth profile shows that I suffer from synchronisation around memory allocations*.
+  There are two pathways to study: First, you might want to try ReuseMemRefAllocations as optimisation pass.
+  It should bring down the number of allocations. If that is not sufficient, switch to AoS_CellDataNested_TemporariesFlattened on the CPU. 
+  Note that this means that you should typically hoist the allocations (see @ref documentation_exahype2_dsl_passes), too.
+  This second variant is more heavyweight and will increase the memory bandwidth needs, but it brings the number of allocations down to one per kernel invocation in exchange.
 
 
 */

@@ -24,12 +24,15 @@ But you will need LLVM's MLIR packages on top.
  If you want to see an example how to use it, you have to @ref tutorials_exahype2_hpc_gpus "consult the GPU tutorial".
 </div>
 
-The page here has three parts:
-1. @ref documentation_exahype2_dsl_working "Working with DSLHyPE" describes the language itself.
-2. @ref documentation_exahype2_dsl_passes "Arranging individual compiler passes" explains which MLIR passes exist and how they are chained.
-3. @ref documentation_exahype2_dsl_compilers "Using different compilers" collects the links which tell you what to do to make MLIR available with your compiler.
+The page here has several parts:
 
-# 1. Working with DSLHyPE {#documentation_exahype2_dsl_working}
+1. @ref documentation_exahype2_dsl_working "Working with DSLHyPE" describes the language itself.
+2. @ref documentation_exahype2_dsl_configuration "Configuring the style" of the generated kernel.
+3. @ref documentation_exahype2_dsl_passes "Arranging individual compiler passes" explains which MLIR passes exist and how they are chained.
+4. @ref documentation_exahype2_dsl_compilers "Using different compilers" collects the links which tell you what to do to make MLIR available with your compiler.
+5. @ref documentation_exahype2_dsl_optimisation "Optimising" a kernel guided by performance analysis.
+
+# Working with DSLHyPE {#documentation_exahype2_dsl_working}
 
 This page provides details the syntax of DSLHyPE. It is compiled by making modifications
 to a Python abstract syntax tree (AST), so the majority of its syntax matches
@@ -148,7 +151,11 @@ them has one variable. In this case the datablock with one variable will act as 
 contained duplicates of this variable to match the number of variables in the other 
 DataBlock.
 
-## Configuration
+
+
+
+# Configuration {#documentation_exahype2_dsl_configuration}
+
 There are a few main options that can be set to configure a numerical scheme generator.
 The simplest are the target, which specifies the architecture to run on, stateless, and output
 language. There are also the memory layout and optional MLIR passes.
@@ -200,7 +207,7 @@ i.e. the build fails if one of these tools is missing. The passes are not applie
 `xdsl-opt` also serves as a quick check that the emitted file is valid MLIR. The passes only change the speed of
 the kernels, not their result, i.e. a run with and without them has to agree up to round-off.
 
-# 2. Arranging and composing individual compiler passes {#documentation_exahype2_dsl_passes}
+# Arranging and composing individual compiler passes {#documentation_exahype2_dsl_passes}
 
 If the output language of a kernel is MLIR rather than C++, the generated MLIR is not
 compiled directly. Peano's makefile first sends it through a pipeline of passes, and only
@@ -267,11 +274,12 @@ and finally moves to GPUs is given in the tutorial @ref tutorials_exahype2_hpc_g
 
 | Pass | Tool | Effect | Remarks |
 |------|------|--------|---------|
-| `MoveMemRefAllocationsToStart` | xdsl-opt | Hoists all temporary allocations to the beginning of the function. | Useful in combination with flattened temporaries. |
-| `ReuseMemRefAllocations(max_allocation_size)` | xdsl-opt | Lets temporaries share memory once their lifetimes do not overlap. | You have to provide the maximum size of a memref. |
+| `MoveMemRefAllocationsToStart` | xdsl-opt | Hoists all temporary allocations to the beginning of the function. | Useful in combination with flattened temporaries. See discussion in @ref documentation_exahype2_dsl_configuration. |
+| `ReuseMemRefAllocations(max_allocation_size)` | xdsl-opt | Lets temporaries share memory once their lifetimes do not overlap. | You have to provide the maximum size of a memref. Every time a piece of data is allocated, it will now use the maximum memory size. If this memory then is not used anymore, the next allocation will be dropped and this memory region will be reused. The number of entries has to equal the patch size with halo plus number of unkowns. So if you work with 9 volumes per dimension and a halo of one and four unkowns per voxel (Euler), then you have to pass in  $(9+2)^2 \cdot 4 = 484$. It makes no sense to use this pass in combination with MoveMemRefAllocationsToStart: If all the allocations are forced to the be at startup, then the whole reuse idea makes no sense anymore.  |
 | `IncludeMLIRFunctions(input_file)` | xdsl-opt | Adds the MLIR versions of the physics functions (e.g. generated via Polygeist, see above) to the kernel module. | `input_file` is the file with the functions. |
-| `InlineFunctions()` | mlir-opt | Inlines these functions into the kernel. | Requires `IncludeMLIRFunctions`. |
+| `InlineFunctions()` | mlir-opt | Inlines these functions into the kernel. | Requires `IncludeMLIRFunctions`. It is the key ingredient for GPUs kernels, i.e. they need this flag. |
 | `LowerAffineToScf()` | mlir-opt | Lowers affine constructs. | Never enable it yourself; it is added automatically in front of the inliner. |
+
 
 Allocation passes work best with a memory layout that flattens the temporaries (fewer, larger allocations).
 Check the memory layout if a pass does not seem to have an effect.
@@ -306,7 +314,7 @@ Known limitations:
 - If no optional pass is enabled for an accelerator target, a hard-coded pipeline for one particular
   physics file and GPU architecture is used.
 
-# 3. Using different compilers {#documentation_exahype2_dsl_compilers}
+# Using different compilers {#documentation_exahype2_dsl_compilers}
 
 ## Getting the tools
 
@@ -328,5 +336,16 @@ MLIR (and xDSL on top of it) is not available with every compiler. Start with
 - @ref documentation_toolchains_gnu "GNU": GCC has no MLIR support. 
 - @ref documentation_toolchains_nvidia "NVIDIA" and @ref documentation_toolchains_amd "AMD": use the LLVM route for offloading;
   Peano needs the vendor and architecture configured explicitly (`--with-gpu-vendor`, `--with-gpu-arch`).
+
+
+
+
+# Optimisation {#documentation_exahype2_dsl_optimisation}
+
+Picking the best-case compiler per architecture can be a little bit of a trial and error.
+We recommend that you use a structured performance analysis approach where you identify a flaw.
+Once found, pick the right optimisation:
+
+
 
 */

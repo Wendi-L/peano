@@ -200,7 +200,7 @@ peano4_project = project.generate_Peano4_project()
 peano4_project.generate()
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-<div align="center" style="background-color: #ccc ; padding: 10px; border: 1px solid green;">
+<div align="center" style="background-color: #ccf ; padding: 10px; border: 1px solid green;">
   The generator is given a list of configurations and each configuration is tied to a key 
   (exahype2.api.KernelFusion.Off in the example above). This allows ExaHyPE to work with 
   several configurations, e.g. one for the host and one for an accelerator.
@@ -216,7 +216,7 @@ changed when you call it; the tuple is merely a description. To make it effectiv
 If you omit this step, ExaHyPE keeps writing its default kernel variants.
 The generated Makefile then runs the passes of each MLIR variant when you build the code.
 A complete, step-by-step example which starts with C++ kernels, switches to MLIR, adds passes one by one
-and finally moves to GPUs is given in the tutorial @ref tutorials_exahype2_31_exahype-with-gpus "ExaHyPE with GPUs".
+and finally moves to GPUs is given in the tutorial @ref tutorials_exahype2_hpc_gpus "ExaHyPE with GPUs".
 
 | Pass | Tool | Effect | Remarks |
 |------|------|--------|---------|

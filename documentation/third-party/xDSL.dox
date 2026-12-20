@@ -10,9 +10,32 @@ features such as @ref page_exahype2_dsl "ExaHyPE's DSLHyPE" which can directly l
 provided by MLIR through xDSL. 
 
 
+## Workflow
+
+By default, all of Peano's Python API (including the API of extensions) yields C++ code
+which then is piped into Clang and from ther goes into LLVM: Clang yields LLVM-IR, and 
+this intermediate representation then is digested by LLVM to yield an executable. 
+Any extension that uses xDSL pipes its output straight into an MLIR intermediate representation
+(which is also sometimes called dialect, as there are many flavours of this intermediate
+representation) and then is passed on into MLIR. MLIR then in turn produces LLVM-IR.
+This process is called lowering in some literature.
+
+<insert pic here>
+
+
+
 ## Prerequisistes
 
-To make this work, your compiler has to offer MLIR first. If that's not the case,
+To make this work, your compiler has to offer MLIR first. Many commercial compilers such 
+as the ones shipped by NVIDIA or Intel are sometimes forking from a mature, slightly older
+LLVM version. Consequently, they might lack support for the newest MLIR.
+
+However, they all can digest LLVM-IR. Consequently, you can combine xDSL with the compiler
+of your choice. However, you will need to install a recently new LLVM with MLIR support
+(version 20+) and then you can combine this new LLVM workflow for the MLIR part until you
+get LLVM-IR and from there use the compiler of your choice.
+
+
 
 
 ## Install xDSL
@@ -49,6 +72,5 @@ Here are some related links:
 
 - @ref page_exahype2_dsl is (obviously) the root of all evil, i.e. explains how we use a DSL in ExaHyPE
 - @ref documentation_toolchains_llvm explains how to make MLIR available in LLVM 
-- @ref documentation_toolchains_intel explains what to add to MLIR if you use Intel's oneAPI compilers
 
  */

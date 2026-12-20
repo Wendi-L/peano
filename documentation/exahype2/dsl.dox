@@ -1,6 +1,6 @@
 /**
 
-@page page_exahype2_dsl DSLHyPE (xDSL-based ExaHyPE DSL)
+@page page_exahype2_dsl DSLHyPE (xDSL-based ExaHyPE DSL) and GPU support
 
 Exahype uses a domain specific language (DSL) to define its kernels.
 This allows us to generate versions for different architectures relying on a rather high abstraction levels.
@@ -8,11 +8,23 @@ This allows us to generate versions for different architectures relying on a rat
 
 While ExaHyPE's DSLHyPE DSL works in principle like a pure pretty printer aka source-to-source compiler,
 it unfolds its full potential once you link it to MLIR and xDSL to perform optimisation passes. 
-All the optimisations below assume that you have xDSL and MLIR available.
-Unfortunately, not all (LLVM) compilers ship MLIR natively. 
-If you want to install MLIR manually on top of your local MLIR installation, consult \ref documentation_toolchains_llvm. For Intel's oneAPI compilers, see \ref documentation_toolchains_intel.
+So the syntax and usage text below all works without MLIR, all the optimisations below assume that you have xDSL and MLIR available.
 
-The page has three parts:
+
+Unfortunately, not all (LLVM) compilers ship MLIR natively. 
+If you want to install MLIR manually on top of your local MLIR installation, consult @ref documentation_toolchains_llvm.
+Installing this MLIR variant on top of Clang does not mean that you have to use plain Clang.
+You can still use your LLVM-based compiler of choice (e.g. from Intel or NVIDIA). 
+But you will need LLVM's MLIR packages on top. 
+
+
+<div align="center" style="background-color: #fcc ; padding: 10px; border: 1px solid green;">
+ This page explains how DSLHyPE works.
+ It does not really detail how to use it.
+ If you want to see an example how to use it, you have to @ref tutorials_exahype2_hpc_gpus "consult the GPU tutorial".
+</div>
+
+The page here has three parts:
 1. @ref documentation_exahype2_dsl_working "Working with DSLHyPE" describes the language itself.
 2. @ref documentation_exahype2_dsl_passes "Arranging individual compiler passes" explains which MLIR passes exist and how they are chained.
 3. @ref documentation_exahype2_dsl_compilers "Using different compilers" collects the links which tell you what to do to make MLIR available with your compiler.

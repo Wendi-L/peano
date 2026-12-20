@@ -11,6 +11,22 @@
 #include "tarch/la/Vector.h"
 
 
+/**
+ * Whether the `omp declare simd` pragmas may sit on the declaration in this
+ * header and on the definition in Kernels.cpp. The vector function cloning
+ * pass (VecClone) of the Intel oneAPI DPC++/C++ compiler 2024.2 crashes with a
+ * segmentation fault on these kernels, i.e. we switch the pragmas off there.
+ * Users may define the macro themselves, too.
+ */
+#if !defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
+  #if defined(__INTEL_LLVM_COMPILER) && __INTEL_LLVM_COMPILER>=20240200 && __INTEL_LLVM_COMPILER<20240300
+    // Intel icpx 2024.2.x: leave undefined
+  #else
+    #define OMPSIMDCanBeScatteredBetweenHeaderAndImplementation
+  #endif
+#endif
+
+
 namespace exagrype {
   namespace ccz4 {
 
@@ -130,8 +146,10 @@ namespace exagrype {
        */
       #if defined(GPUOffloadingOMP)
       #pragma omp declare target
+      #if defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
-      #elif defined (SharedOMP)
+      #endif
+      #elif defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
       #endif
       void ncpFirstOrder(double* BgradQ, double* BgradQaux, const double* const Q, const double* const Qaux, const double* const gradQ, const double* const gradQaux, const int normal,
@@ -152,8 +170,10 @@ namespace exagrype {
        */
       #if defined(GPUOffloadingOMP)
       #pragma omp declare target
+      #if defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
-      #elif defined (SharedOMP)
+      #endif
+      #elif defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
       #endif
       void ncpSecondOrder(double* BgradQ, const double* const Q, const double* const Qaux, const double* const gradQ, const double* const gradQaux, const int normal,
@@ -198,8 +218,10 @@ namespace exagrype {
        */
       #if defined(GPUOffloadingOMP)
       #pragma omp declare target
+      #if defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
-      #elif defined (SharedOMP)
+      #endif
+      #elif defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
       #endif
       GPUCallableMethod void sourceFirstOrder(double* S, double* Saux, const double* const Q, const double* const Qaux,
@@ -225,8 +247,10 @@ namespace exagrype {
        */
       #if defined(GPUOffloadingOMP)
       #pragma omp declare target
+      #if defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
-      #elif defined (SharedOMP)
+      #endif
+      #elif defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
       #endif
       void sourceSecondOrder(double* S, const double* const Q, const double* const Qaux,
@@ -260,8 +284,10 @@ namespace exagrype {
        */
       #if defined(GPUOffloadingOMP)
       #pragma omp declare target
+      #if defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
-      #elif defined (SharedOMP)
+      #endif
+      #elif defined(SharedOMP) && defined(OMPSIMDCanBeScatteredBetweenHeaderAndImplementation)
       #pragma omp declare simd
       #endif
       void maxEigenvalue(

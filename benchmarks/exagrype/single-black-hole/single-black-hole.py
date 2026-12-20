@@ -306,7 +306,7 @@ def parse_arguments():
     build.add_argument(
         "--mlir",
         action="store_true",
-        help="Use the MLIR versions for timestepping kernels",
+        help="Compile the time stepping kernels on the CPU through xDSL/MLIR (serial, AoS) instead of the generic C++ generator.",
     )
     build.add_argument(
         "--variant",
@@ -346,6 +346,8 @@ def parse_arguments():
         parser.error("--patch-size has to be even")
     if arguments.scheme == "fv" and (arguments.ko_sigma > 0.0 or arguments.lopsided):
         parser.error("--ko-sigma and --lopsided require --scheme fd4")
+    if arguments.mlir and arguments.ko_sigma > 0.0:
+        parser.error("--mlir does not support --ko-sigma: the dissipation scheme has no MLIR generator")
     if arguments.ko_quantities is not None and arguments.ko_sigma <= 0.0:
         parser.error("--ko-quantities requires --ko-sigma > 0")
     if arguments.amr_levels < 0:

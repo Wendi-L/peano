@@ -163,12 +163,7 @@ language. There are also the memory layout and optional MLIR passes.
 ### MemoryLayout
 A 2D array can either be represented as a nested array, where a 1D array of pointers is used, or
 as a flattened array, where a 1D array of doubles is used.
-The options are:
-- AllNested: QIn and QOut in CellData, along with all created 2D arrays within a kernel, are nested
-- CellDataNestedTemporariesFlattened: QIn and QOut are nested, created 2D arrays are flattened
-- CellDataFlattenedTemporariesNested: QIn and QOut are flattened, which requires additional transfers before
-the kernel is ran, and created 2D arrays are nested
-- AllFlattened: QIn and QOut, and all created 2D arrays, are flattened.
+@copydoc exahype2.api.KernelVariants.MemoryLayout
 
 When the temporaries are flattened this reduces the number of allocations, and is pretty universally beneficial.
 

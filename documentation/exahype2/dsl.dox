@@ -153,6 +153,41 @@ the kernel is ran, and created 2D arrays are nested
 
 When the temporaries are flattened this reduces the number of allocations, and is pretty universally beneficial.
 
+### Target
+The target decides which kernel is written:
+- `Target.Serial` and `Target.Multicore` generate kernels for the host.
+- `Target.Accelerator` generates kernels whose loops are OpenMP target regions
+  (`#pragma omp target teams loop collapse(...) device(deviceNumber)`). The patches are copied to the device
+  with `exahype2::CopyCellDataGPU`, temporary arrays come from `tarch::accelerator::GPUMemoryManager`, and
+  the time step action set is the `UpdateCellGPU` one. Accelerated kernels have to be stateless: the PDE terms
+  of the solver are called as static functions on the device, as the solver object does not exist there.
+  A Peano which has not been configured with `--with-gpu` does not link with such kernels
+  (`undefined reference to tarch::accelerator::GPUMemoryManager`). How to configure it with Clang is described
+  on @ref documentation_toolchains_llvm.
+
+Code which ends up on a GPU should use `std::fmax` and `std::fabs` rather than `std::max` and `std::abs`.
+The latter two are often buggy in device code.
+
+To see whether the kernels really run on the device, use the tracing described on @ref documentation_toolchains_llvm.
+
+### What the MLIR kernels look like
+With `OutputLanguage.MLIR`, the kernel is written into a `.mlir` file next to the C++ files, e.g.
+`kernels/EulerFV_rusanov2d_aos_allflattened_serial.mlir`. It only uses MLIR's generic dialects
+(loops as `affine.for` or `scf.for`, arithmetic as `arith`, arrays as `memref`).
+Your physics is not part of it. The kernel declares `func.func private @fluxStateless(...)` and friends and
+calls them. A C++ file (`EulerFV_rusanov2d.cpp`) implements these functions as thin `extern "C"` wrappers around
+the flux, the maximum eigenvalue and so forth, and the linker resolves the calls. The wrapper is why the PDE terms
+have to be stateless for MLIR, too: MLIR cannot call member functions of the solver.
+
+The generated Makefile turns the file into an object file with the chain
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+kernel.mlir --(xdsl-opt: optional passes)--> --(mlir-opt: lowering to the LLVM dialect)-->
+            --(mlir-translate)--> kernel.ll --(llc)--> kernel_mlir.o
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+i.e. the build fails if one of these tools is missing. The passes are not applied by the Python code but by this Makefile rule.
+`xdsl-opt` also serves as a quick check that the emitted file is valid MLIR. The passes only change the speed of
+the kernels, not their result, i.e. a run with and without them has to agree up to round-off.
+
 # 2. Arranging and composing individual compiler passes {#documentation_exahype2_dsl_passes}
 
 If the output language of a kernel is MLIR rather than C++, the generated MLIR is not
@@ -261,6 +296,14 @@ Known limitations:
 
 # 3. Using different compilers {#documentation_exahype2_dsl_compilers}
 
+## Getting the tools
+
+The MLIR kernels need `xdsl-opt` (Python, see @ref page_third-party_xdsl), and `mlir-opt`, `mlir-translate` and
+`llc` of one LLVM 20 or newer. Check with `which xdsl-opt mlir-opt mlir-translate llc`. Activate the Python environment
+of Peano before you generate or build, as xDSL lives there. What to install for the LLVM tools, and how to build
+them yourself if your distribution lacks them, is described on @ref documentation_toolchains_llvm.
+The sections below list the particularities of each compiler.
+
 MLIR (and xDSL on top of it) is not available with every compiler. Start with
 - @ref page_third-party_xdsl "xDSL", which explains what has to be installed in Python, and then continue with the
   compiler you use. Only toolchains that need manual work to get MLIR are listed:
@@ -272,6 +315,6 @@ MLIR (and xDSL on top of it) is not available with every compiler. Start with
   the MLIR with an LLVM/MLIR installation (see above), put its tools into the `PATH`, and keep the Intel compilers for the C++ part.
 - @ref documentation_toolchains_gnu "GNU": GCC has no MLIR support. 
 - @ref documentation_toolchains_nvidia "NVIDIA" and @ref documentation_toolchains_amd "AMD": use the LLVM route for offloading;
-  Peano needs the vendor and architecture configured explicitly (`--with-gpu-vendor`, `--with-gpu-architecture`).
+  Peano needs the vendor and architecture configured explicitly (`--with-gpu-vendor`, `--with-gpu-arch`).
 
 */

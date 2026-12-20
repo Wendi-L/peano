@@ -153,13 +153,19 @@ the kernel is ran, and created 2D arrays are nested
 
 When the temporaries are flattened this reduces the number of allocations, and is pretty universally beneficial.
 
-# 2. Arranging individual compiler passes {#documentation_exahype2_dsl_passes}
+# 2. Arranging and composing individual compiler passes {#documentation_exahype2_dsl_passes}
 
 If the output language of a kernel is MLIR rather than C++, the generated MLIR is not
 compiled directly. Peano's makefile first sends it through a pipeline of passes, and only
 the result is lowered to LLVM IR and linked into the executable. Which optional passes are
 part of this pipeline is part of the kernel configuration (see above).
-The passes are no hard-wired part of DSLHyPE, i.e. you can switch them on and off per kernel variant.
+
+A description of how this works can be found in @ref page_third-party_xdsl.
+The description there provides details about the translation workflow:
+
+@image html documentation/third-party/xDSL-workflow.png
+
+The optimisation passes are no hard-wired part of DSLHyPE, i.e. you can switch them on and off per kernel variant.
 This section is a first attempt to describe how.
 
 ## Selecting passes
@@ -193,7 +199,12 @@ solver.numerical_scheme._generator = exahype2.api.fv.RusanovWithExplicitEulerGen
 peano4_project = project.generate_Peano4_project()
 peano4_project.generate()
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-The list may hold several configurations, e.g. one for the host and one for an accelerator.
+
+<div align="center" style="background-color: #ccc ; padding: 10px; border: 1px solid green;">
+  The generator is given a list of configurations and each configuration is tied to a key 
+  (exahype2.api.KernelFusion.Off in the example above). This allows ExaHyPE to work with 
+  several configurations, e.g. one for the host and one for an accelerator.
+</div>
 
 Note that `construct_kernel_configuration_case()` only returns a plain tuple. Nothing is generated, registered or
 changed when you call it; the tuple is merely a description. To make it effective, you have to
@@ -259,7 +270,7 @@ MLIR (and xDSL on top of it) is not available with every compiler. Start with
 - @ref page_machines_hamilton "Hamilton": LLVM is already built with MLIR; you only have to point `LLVM_INSTALL_DIRECTORY` to it.
 - @ref documentation_toolchains_intel "Intel oneAPI": oneAPI's compilers do not provide `mlir-opt`. Generate and optimise
   the MLIR with an LLVM/MLIR installation (see above), put its tools into the `PATH`, and keep the Intel compilers for the C++ part.
-- @ref documentation_toolchains_gnu "GNU": GCC has no MLIR support. Same recipe as for Intel: an MLIR installation next to GCC.
+- @ref documentation_toolchains_gnu "GNU": GCC has no MLIR support. 
 - @ref documentation_toolchains_nvidia "NVIDIA" and @ref documentation_toolchains_amd "AMD": use the LLVM route for offloading;
   Peano needs the vendor and architecture configured explicitly (`--with-gpu-vendor`, `--with-gpu-architecture`).
 
